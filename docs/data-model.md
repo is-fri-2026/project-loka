@@ -4,30 +4,46 @@ Replace the example with your own model. Requirements: at least 3 entities, one 
 
 ```mermaid
 erDiagram
-    USER ||--o{ ORDER : places
-    ORDER ||--|{ ORDER_ITEM : contains
-    PRODUCT ||--o{ ORDER_ITEM : "appears in"
+    OSEBA ||--o{ REZERVACIJA : ustvari
+    VIR ||--o{ REZERVACIJA : ima
+    VIR ||--o{ VZDRZEVANJE : ima
 
-    USER {
-        int id PK
-        string email UK
-        string role
+    OSEBA {
+        int id_osebe PK
+        string ime
+        string priimek
+        string e_posta
+        string geslo
+        string vloga
     }
-    ORDER {
-        int id PK
-        int userId FK
-        datetime createdAt
+
+    VIR {
+        int id_vira PK
+        string naziv
+        string tip
+        string lokacija
+        int kapaciteta
+        string status
     }
-    ORDER_ITEM {
-        int orderId PK, FK
-        int productId PK, FK
-        int quantity
+
+    REZERVACIJA {
+        int id_rezervacije PK
+        int id_osebe FK
+        int id_vira FK
+        date datum
+        time ura_zacetka
+        time ura_konca
+        string status
     }
-    PRODUCT {
-        int id PK
-        string name
-        decimal price
+
+    VZDRZEVANJE {
+        int id_vzdrzevanja PK
+        int id_vira FK
+        datetime zacetek
+        datetime konec
+        string opis
     }
+
 ```
 
 ## Entities
