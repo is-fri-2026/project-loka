@@ -6,8 +6,8 @@
 
 | Name | GitHub | Main responsibilities |
 |------|--------|-----------------------|
-| TODO-AUTHOR | @… | … |
-| TODO-AUTHOR | @… | … |
+| Domen Rakovec | @… | … |
+| Kristjan Lokar | @… | … |
 
 <!-- Lab repository: one row. Project repository: both team members. -->
 
