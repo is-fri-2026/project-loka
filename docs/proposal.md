@@ -23,7 +23,7 @@ Create a GitHub issue for each story (use the "User story" issue template) and l
 | 2 |Kot stanovalec želim preveriti proste termine posameznega vira, da lahko načrtujem njegovo uporabo. |M |midterm |#6 |
 | 3 | Kot stanovalec želim rezervirati prost termin za izbrani vir, da si zagotovim njegovo uporabo.| M|midterm |#7 |
 | 4 |Kot stanovalec želim preklicati svojo rezervacijo, da sprostim termin, ki ga ne potrebujem več. | M| midterm|#8 |
-| 5 |Kot upravitelj želim dodajati, urejati in odstranjevati prostore ter opremo, da lahko upravljam vire v študentskem domu. |M |final |#9 |
+| 5 |Kot upravitelj želim dodajati, urejati in odstranjevati prostore ter opremo, da lahko upravljam vire v študentskem domu. |M |midterm |#9 |
 | 6 |Kot upravitelj želim določiti obdobja vzdrževanja posameznega vira, da ga stanovalci v tem času ne morejo rezervirati. |M | final|#11 |
 | 7 |Kot stanovalec želim pregledati svoje prihodnje in pretekle rezervacije, da imam pregled nad svojo uporabo virov. |S |midterm | #12|
 | 8 |Kot stanovalec želim prejeti obvestilo o prihajajoči rezervaciji, da ne pozabim na rezerviran termin. |S |final |#13 |
