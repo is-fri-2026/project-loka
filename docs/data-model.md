@@ -30,9 +30,8 @@ erDiagram
         int id_rezervacije PK
         int id_osebe FK
         int id_vira FK
-        date datum
-        time ura_zacetka
-        time ura_konca
+        datetime zacetek
+        datetime konec
         string status
     }
 
@@ -52,7 +51,7 @@ erDiagram
 |--------|-------------|-------------------------------|
 | OSEBA | Uporabnik sistema, ki je lahko študent ali upravitelj študentskega doma. | Vsaka oseba ima enoličen e-poštni naslov. Vloga osebe določa njene pravice v sistemu. |
 | VIR | Skupni prostor ali oprema, ki jo je mogoče rezervirati (npr. pralni stroj, fitnes, kuhinja). | Vsak vir ima določeno kapaciteto in status, ki določa, ali je na voljo za rezervacije. |
-| REZERVACIJA | Rezervacija določenega vira s strani posamezne osebe za izbrani časovni termin. | Vsaka rezervacija pripada natanko eni osebi in enemu viru. Ima določen datum, čas začetka, čas konca in status. |
+| REZERVACIJA | Rezervacija določenega vira s strani posamezne osebe za izbrani časovni termin. | Vsaka rezervacija pripada natanko eni osebi in enemu viru. Ima določen čas začetka, čas konca in status. Čas konca mora biti poznejši od časa začetka. |
 | VZDRZEVANJE | Evidenca obdobij, v katerih vir zaradi vzdrževanja ni na voljo za uporabo. | Vsako vzdrževanje se nanaša na natanko en vir. Čas začetka mora biti pred časom konca vzdrževanja. |
 
 ## Business rules
