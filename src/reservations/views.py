@@ -11,8 +11,8 @@ from rest_framework.response import Response
 from .models import Resource, Reservation, User, Maintenance
 from .serializers import ResourceSerializer, ReservationSerializer
 from .permissions import IsManagerOrReadOnly
-from .services import create_reservation
-
+from .services import create_reservation, cancel_reservation
+from rest_framework.exceptions import NotFound
 
 class ResourceViewSet(viewsets.ModelViewSet):
     queryset = Resource.objects.all()
@@ -129,3 +129,21 @@ class ReservationViewSet(viewsets.ModelViewSet):
 
         output = self.get_serializer(reservation)
         return Response(output.data, status=201)
+    
+    @action(detail=True, methods=["post"], url_path="cancel")
+    def cancel(self, request, pk=None):
+        reservation = self.get_object()
+
+        try:
+            cancel_reservation(
+                user=request.user,
+                reservation_id=reservation.id,
+            )
+        except Reservation.DoesNotExist:
+            raise NotFound("Rezervacija ne obstaja.")
+
+        reservation.refresh_from_db()
+
+        serializer = self.get_serializer(reservation)
+        return Response(serializer.data)
+
