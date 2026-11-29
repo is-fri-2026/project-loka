@@ -14,13 +14,3 @@ Thumbs.db
 !.vscode/extensions.json
 
 # Add your stack's build output below (bin/, obj/, node_modules/, __pycache__/, build/, …)
-
-# Python virtual environment
-.venv/
-
-# Python cache
-__pycache__/
-*.py[cod]
-
-# Environment variables
-.env
