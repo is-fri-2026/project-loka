@@ -55,6 +55,11 @@ Reasons: see [docs/decisions/](docs/decisions/).
 Describe which environment variables / user secrets are needed and how to set them.
 **Never commit real secrets.**
 
+Spremenljivki z lokalnima demo gesloma Upravitelja in Stanovalca:
+
+- DEMO_MANAGER_PASSWORD
+- DEMO_RESIDENT_PASSWORD
+
 ### Start
 ```bash
 # e.g. docker compose up

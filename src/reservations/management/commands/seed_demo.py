@@ -1,5 +1,6 @@
+import os
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from reservations.models import User, Resource
 
@@ -9,19 +10,27 @@ class Command(BaseCommand):
     help = "Create initial demo users and resources"
 
     def handle(self, *args, **options):
+        resident_password = os.getenv("DEMO_RESIDENT_PASSWORD")
+        manager_password = os.getenv("DEMO_MANAGER_PASSWORD")
+
+        if not resident_password or not manager_password:
+            raise CommandError(
+                "Set DEMO_RESIDENT_PASSWORD and DEMO_MANAGER_PASSWORD before running seed_demo."
+            )
+        
         # Demo uporabnika
         users = [
             {
                 "username": "stanovalec",
                 "email": "stanovalec@example.com",
                 "role": User.Role.RESIDENT,
-                "password": "Stanovalec123!",
+                "password": resident_password,
             },
             {
                 "username": "upravitelj",
                 "email": "upravitelj@example.com",
                 "role": User.Role.MANAGER,
-                "password": "Upravitelj123!",
+                "password": manager_password,
             },
         ]
 
