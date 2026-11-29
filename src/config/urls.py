@@ -19,7 +19,7 @@ from django.urls import path
 
 from django.contrib.auth.views import LoginView
 
-from reservations.web_views import resource_list
+from reservations.web_views import reserve_resource, resource_list
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -33,5 +33,11 @@ urlpatterns = [
         name="resident-login",
     ),
     path("resources/", resource_list, name="resource-list"),
+
+    path(
+        "resources/<int:resource_id>/reserve/",
+        reserve_resource,
+        name="reserve-resource",
+    ),
 
 ]

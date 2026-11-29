@@ -1,8 +1,18 @@
 <h1>Razpoložljivi viri</h1>
+<p>Prijavljen kot: {{ request.user.username }}</p>
+
+{% for message in messages %}
+  <p>{{ message }}</p>
+{% endfor %}
 
 <ul>
   {% for resource in resources %}
-    <li>{{ resource.name }} · {{ resource.location }}</li>
+    <li>
+      {{ resource.name }} · {{ resource.location }}
+      {% if request.user.role == "RESIDENT" %}
+        <a href="{% url 'reserve-resource' resource.pk %}">Rezerviraj</a>
+      {% endif %}
+    </li>
   {% empty %}
     <li>Trenutno ni aktivnih virov.</li>
   {% endfor %}
