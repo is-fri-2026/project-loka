@@ -49,7 +49,7 @@ class Command(BaseCommand):
                 resource_permissions = Permission.objects.filter(
                     content_type__app_label="reservations",
                     content_type__model="resource",
-                    codename__in=["view_resource", "change_resource"],
+                    codename__in=["view_resource", "add_resource", "change_resource", "change_resource", "delete_resource"],
                 )
                 user.user_permissions.add(*resource_permissions)
 
