@@ -8,3 +8,13 @@ class ResourceTests(SimpleTestCase):
         resource = Resource(name="Pralni stroj")
 
         self.assertEqual(str(resource), "Pralni stroj")
+
+    def test_resource_has_capacity_one_by_default(self):
+        resource = Resource(name="Pralni stroj")
+
+        self.assertEqual(resource.capacity, 1)
+
+    def test_resource_is_active_by_default(self):
+        resource = Resource(name="Pralni stroj")
+
+        self.assertTrue(resource.is_active)
