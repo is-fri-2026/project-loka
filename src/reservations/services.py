@@ -45,10 +45,20 @@ def create_reservation(*, user, resource_id, start):
     )
 
 def cancel_reservation(*, user, reservation_id):
-    if user.role != User.Role.RESIDENT:
+    if user.role == User.Role.RESIDENT:
+        reservation = Reservation.objects.get(
+            pk=reservation_id,
+            user=user,
+        )
+
+    elif user.role == User.Role.MANAGER:
+        reservation = Reservation.objects.get(
+            pk=reservation_id,
+        )
+
+    else:
         raise PermissionDenied
 
-    reservation = Reservation.objects.get(pk=reservation_id, user=user)
     Reservation.objects.filter(
         pk=reservation.pk,
         status=Reservation.Status.ACTIVE,
