@@ -10,6 +10,9 @@ services:
       DB_NAME: project_loka
       DB_USER: project_loka
       DB_PASSWORD: ${DOCKER_DB_PASSWORD:-project-loka-local-dev-password}
+
+      DEMO_RESIDENT_PASSWORD: ${DEMO_RESIDENT_PASSWORD:-}
+      DEMO_MANAGER_PASSWORD: ${DEMO_MANAGER_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
