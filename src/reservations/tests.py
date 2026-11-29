@@ -7,6 +7,8 @@ from rest_framework import status
 
 from .models import User, Resource, Reservation, Maintenance
 from .services import cancel_reservation
+from rest_framework.test import APITestCase
+from rest_framework import status
 
 
 class ResourceTests(SimpleTestCase):
@@ -192,4 +194,178 @@ class ResourceAvailabilityTests(APITestCase):
         self.assertTrue(
             all(not slot["available"] for slot in response.data["slots"])
         )
+
+class ReservationAPICancellationTests(APITestCase):
+
+    def setUp(self):
+        self.resident1 = User.objects.create_user(
+            username="api_resident1",
+            email="api_resident1@test.si",
+            password="Test123!",
+            role=User.Role.RESIDENT,
+        )
+
+        self.resident2 = User.objects.create_user(
+            username="api_resident2",
+            email="api_resident2@test.si",
+            password="Test123!",
+            role=User.Role.RESIDENT,
+        )
+
+        self.manager = User.objects.create_user(
+            username="api_manager",
+            email="api_manager@test.si",
+            password="Test123!",
+            role=User.Role.MANAGER,
+        )
+
+        self.resource = Resource.objects.create(
+            name="Pralni stroj",
+            resource_type="WASHING_MACHINE",
+            location="Pritličje",
+        )
+
+        start = timezone.now() + timedelta(days=2)
+
+        self.reservation = Reservation.objects.create(
+            user=self.resident2,
+            resource=self.resource,
+            start=start,
+            end=start + timedelta(hours=1),
+        )
+
+        self.url = (
+            f"/api/reservations/{self.reservation.id}/cancel/"
+        )
+
+    def test_resident_can_cancel_own_reservation(self):
+        self.client.force_authenticate(user=self.resident2)
+
+        response = self.client.post(self.url)
+
+        self.assertEqual(response.status_code, 200)
+
+        self.reservation.refresh_from_db()
+        self.assertEqual(
+            self.reservation.status,
+            Reservation.Status.CANCELLED,
+        )
+
+    def test_resident_cannot_cancel_other_reservation(self):
+        self.client.force_authenticate(user=self.resident1)
+
+        response = self.client.post(self.url)
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_manager_can_cancel_any_reservation(self):
+        self.client.force_authenticate(user=self.manager)
+
+        response = self.client.post(self.url)
+
+        self.assertEqual(response.status_code, 200)
+
+        self.reservation.refresh_from_db()
+        self.assertEqual(
+            self.reservation.status,
+            Reservation.Status.CANCELLED,
+        )
+
+class ResourceAPIPermissionTests(APITestCase):
+
+    def setUp(self):
+        self.resident = User.objects.create_user(
+            username="permission_resident",
+            email="permission_resident@test.si",
+            password="Test123!",
+            role=User.Role.RESIDENT,
+        )
+
+        self.manager = User.objects.create_user(
+            username="permission_manager",
+            email="permission_manager@test.si",
+            password="Test123!",
+            role=User.Role.MANAGER,
+        )
+
+        self.resource = Resource.objects.create(
+            name="Pralni stroj",
+            resource_type="WASHING_MACHINE",
+            location="Pritličje",
+            capacity=1,
+        )
+
+        self.url = "/api/resources/"
+        self.detail_url = f"/api/resources/{self.resource.id}/"
+
+        self.resource_data = {
+            "name": "Nov pralni stroj",
+            "resource_type": "WASHING_MACHINE",
+            "location": "Prvo nadstropje",
+            "capacity": 1,
+            "is_active": True,
+        }
+
+    def test_anonymous_user_can_view_resources(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_resident_can_view_resources(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_resident_cannot_create_resource(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.post(
+            self.url, self.resource_data, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_resident_cannot_update_resource(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.put(
+            self.detail_url, self.resource_data, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_resident_cannot_delete_resource(self):
+        self.client.force_authenticate(user=self.resident)
+
+        response = self.client.delete(self.detail_url)
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_manager_can_create_resource(self):
+        self.client.force_authenticate(user=self.manager)
+
+        response = self.client.post(
+            self.url, self.resource_data, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_manager_can_update_resource(self):
+        self.client.force_authenticate(user=self.manager)
+
+        response = self.client.put(
+            self.detail_url, self.resource_data, format="json"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_manager_can_delete_resource(self):
+        self.client.force_authenticate(user=self.manager)
+
+        response = self.client.delete(self.detail_url)
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
 
