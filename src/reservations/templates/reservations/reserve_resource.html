@@ -1,0 +1,10 @@
+<h1>Rezerviraj {{ resource.name }}</h1>
+<p>Izberi začetek ob polni uri. Rezervacija traja eno uro.</p>
+
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Potrdi rezervacijo</button>
+</form>
+
+<a href="{% url 'resource-list' %}">Nazaj na vire</a>

@@ -17,6 +17,35 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from django.contrib.auth.views import LoginView
+
+from reservations.web_views import my_reservations, reserve_resource, resource_list, cancel_my_reservation
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+
+    path(
+        "login/",
+        LoginView.as_view(
+            template_name="reservations/login.html",
+            next_page="resource-list",
+        ),
+        name="resident-login",
+    ),
+    path("resources/", resource_list, name="resource-list"),
+
+    path(
+        "resources/<int:resource_id>/reserve/",
+        reserve_resource,
+        name="reserve-resource",
+    ),
+
+    path("my-reservations/", my_reservations, name="my-reservations"),
+
+    path(
+        "my-reservations/<int:reservation_id>/cancel/",
+        cancel_my_reservation,
+        name="cancel-my-reservation",
+    ),
+
 ]

@@ -3,6 +3,7 @@ from django.core.management.base import BaseCommand
 
 from reservations.models import User, Resource
 
+from django.contrib.auth.models import Permission
 
 class Command(BaseCommand):
     help = "Create initial demo users and resources"
@@ -39,6 +40,18 @@ class Command(BaseCommand):
                 self.stdout.write(f"Created user: {user.username}")
             else:
                 self.stdout.write(f"User already exists: {user.username}")
+
+            if user.username == "upravitelj" and user.role == User.Role.MANAGER:
+                if not user.is_staff:
+                    user.is_staff = True
+                    user.save(update_fields=["is_staff"])
+
+                resource_permissions = Permission.objects.filter(
+                    content_type__app_label="reservations",
+                    content_type__model="resource",
+                    codename__in=["view_resource", "change_resource"],
+                )
+                user.user_permissions.add(*resource_permissions)
 
         # Demo viri
         resources = [
