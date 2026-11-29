@@ -1,6 +1,6 @@
 
 # 1. stopnja: priprava Python odvisnosti
-FROM python:3.13-slim AS builder
+FROM python:3.12.7-slim AS builder
 
 WORKDIR /build
 
@@ -10,7 +10,7 @@ RUN python -m pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 
 # 2. stopnja: končna slika aplikacije
-FROM python:3.13-slim
+FROM python:3.12.7-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
