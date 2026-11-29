@@ -35,19 +35,17 @@ class Resource(models.Model):
     location = models.CharField(max_length=150)
     capacity = models.PositiveIntegerField(default=1)
     is_active = models.BooleanField(default=True)
-    
-
 
     def __str__(self):
         return self.name
     
     class Meta:
-            constraints = [
-                models.CheckConstraint(
-                    condition=Q(capacity__gte=1),
-                    name="resource_capacity_at_least_one"
-                )
-            ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(capacity__gte=1),
+                name="resource_capacity_at_least_one"
+            )
+        ]
 
 
 class Reservation(models.Model):
