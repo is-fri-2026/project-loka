@@ -1,13 +1,14 @@
 # Project name
 
-> One-sentence description of what your system does and for whom.
+>DomBook je spletna aplikacija za rezervacijo skupnih prostorov in opreme za stanovalce v študentskih domovih, na primer pralnih strojev, sušilnih strojev, fitnesa in skupne kuhinje.
+
 
 ## Authors
 
 | Name | GitHub | Main responsibilities |
 |------|--------|-----------------------|
-| Domen Rakovec | @… | … |
-| Kristjan Lokar | @… | … |
+| Domen Rakovec | @domenrakovec3 |Django zaledje, podatkovni modeli, migracije, REST API, JWT, dovoljenja in testi API-ja |
+| Kristjan Lokar | @doctor-KL | Spletni tokovi v Django Templates, prikaz prostih terminov, Docker Compose, GitHub Actions in priprava demonstracije |
 
 <!-- Lab repository: one row. Project repository: both team members. -->
 
@@ -37,9 +38,9 @@ flowchart LR
 
 | Part | Technology |
 |------|------------|
-| Backend | … |
-| Web front end | … |
-| Database | … |
+| Backend | Python 3.12, Django, Django REST Framework |
+| Web front end | Django Templates, JavaScript za prikaz prostih terminov, Django Admin |
+| Database | PostgreSQL 17, Django ORM |
 | Mobile | … |
 | Cloud | … |
 | LLM provider | … |
@@ -49,21 +50,49 @@ Reasons: see [docs/decisions/](docs/decisions/).
 ## Running locally
 
 ### Prerequisites
-- …
+
+- Git
+- Docker z Docker Compose. Na Windows pred zagonom odpri Docker Desktop in počakaj, da se zažene.
+
+Vse ukaze izvedi iz korena repozitorija.
 
 ### Configuration (secrets)
-Describe which environment variables / user secrets are needed and how to set them.
-**Never commit real secrets.**
+
+V korenu repozitorija ustvari lokalno datoteko `.env` in vanjo zapiši:
+
+```dotenv
+DEMO_MANAGER_PASSWORD=<geslo-za-upravitelja>
+DEMO_RESIDENT_PASSWORD=<geslo-za-stanovalca>
+```
+
+Vzorčni vrednosti zamenjaj s svojima lokalnima demo gesloma. Datoteka `.env` je v `.gitignore` in ostane na tvojem računalniku.
 
 ### Start
+
 ```bash
-# e.g. docker compose up
+docker compose up -d --wait db
+docker compose build api
+docker compose run --rm --no-deps api python src/manage.py migrate --noinput
+docker compose run --rm --no-deps api python src/manage.py seed_demo
+docker compose up -d api
 ```
 
+Ukaz `migrate` pripravi tabele v PostgreSQL. `seed_demo` ustvari dva demo računa in šest virov. Gesli iz `.env` se uporabita ob ustvarjanju računov. Ob ponovnem zagonu `seed_demo` obstoječi računi obdržijo svoja gesla.
+
+| Vloga | Uporabniško ime | Vstopna stran |
+| --- | --- | --- |
+| Stanovalec | `stanovalec` | <http://localhost:8080/resources/> |
+| Upravitelj | `upravitelj` | <http://localhost:8080/admin/> |
+
 ### Tests
+
+Ko PostgreSQL teče, zaženi:
+
 ```bash
-# e.g. dotnet test / npm test / pytest
+docker compose run --rm --no-deps api sh -c "cd /app/src && python manage.py test"
 ```
+
+GitHub Actions ob pull requestih zažene Django teste in preveri specifikacijo OpenAPI.
 
 ### Mobile app
 How to build and run it, and how to point it to a local or production API.

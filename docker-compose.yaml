@@ -1,0 +1,38 @@
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-project-loka-local-dev-key}
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: project_loka
+      DB_USER: project_loka
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD:-project-loka-local-dev-password}
+
+      DEMO_RESIDENT_PASSWORD: ${DEMO_RESIDENT_PASSWORD:-}
+      DEMO_MANAGER_PASSWORD: ${DEMO_MANAGER_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "python src/manage.py migrate &&
+             python src/manage.py runserver 0.0.0.0:8080"
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: project_loka
+      POSTGRES_USER: project_loka
+      POSTGRES_PASSWORD: ${DOCKER_DB_PASSWORD:-project-loka-local-dev-password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U project_loka -d project_loka"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:

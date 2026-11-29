@@ -1,0 +1,22 @@
+<h1>Moje rezervacije</h1>
+
+<ul>
+  {% for reservation in reservations %}
+    <li>
+      {{ reservation.resource.name }} ·
+      {{ reservation.start|date:"d.m.Y H:i" }} -
+      {{ reservation.end|date:"d.m.Y H:i" }} ·
+      {{ reservation.get_status_display }}
+      {% if reservation.status == "ACTIVE" %}
+        <form method="post" action="{% url 'cancel-my-reservation' reservation.pk %}">
+          {% csrf_token %}
+          <button type="submit">Prekliči</button>
+        </form>
+      {% endif %}
+    </li>
+  {% empty %}
+    <li>Trenutno nimaš rezervacij.</li>
+  {% endfor %}
+</ul>
+
+<a href="{% url 'resource-list' %}">Nazaj na vire</a>
