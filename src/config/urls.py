@@ -15,9 +15,41 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import path, include
+from django.contrib.auth.views import LoginView
+
+from reservations.web_views import (
+    resource_list,
+    reserve_resource,
+    my_reservations,
+    cancel_my_reservation,
+)
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+
+    # REST API
     path("api/", include("reservations.urls")),
+
+    # Spletna aplikacija
+    path(
+        "login/",
+        LoginView.as_view(
+            template_name="reservations/login.html",
+            next_page="resource-list",
+        ),
+        name="resident-login",
+    ),
+    path("resources/", resource_list, name="resource-list"),
+    path(
+        "resources/<int:resource_id>/reserve/",
+        reserve_resource,
+        name="reserve-resource",
+    ),
+    path("my-reservations/", my_reservations, name="my-reservations"),
+    path(
+        "my-reservations/<int:reservation_id>/cancel/",
+        cancel_my_reservation,
+        name="cancel-my-reservation",
+    ),
 ]
