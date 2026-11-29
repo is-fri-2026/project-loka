@@ -17,6 +17,21 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from django.contrib.auth.views import LoginView
+
+from reservations.web_views import resource_list
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+
+    path(
+        "login/",
+        LoginView.as_view(
+            template_name="reservations/login.html",
+            next_page="resource-list",
+        ),
+        name="resident-login",
+    ),
+    path("resources/", resource_list, name="resource-list"),
+
 ]
