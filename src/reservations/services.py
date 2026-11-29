@@ -15,7 +15,7 @@ def create_reservation(*, user, resource_id, start):
         raise ValidationError("Izberi začetek ob polni uri.")
 
     end = start + timedelta(hours=1)
-    
+
     #select_for_update() zaklene vrstico vira med preverjanjem kapacitete in shranjevanjem
     resource = Resource.objects.select_for_update().get(pk=resource_id)
 
@@ -43,3 +43,13 @@ def create_reservation(*, user, resource_id, start):
     return Reservation.objects.create(
         user=user, resource=resource, start=start, end=end
     )
+
+def cancel_reservation(*, user, reservation_id):
+    if user.role != User.Role.RESIDENT:
+        raise PermissionDenied
+
+    reservation = Reservation.objects.get(pk=reservation_id, user=user)
+    Reservation.objects.filter(
+        pk=reservation.pk,
+        status=Reservation.Status.ACTIVE,
+    ).update(status=Reservation.Status.CANCELLED)

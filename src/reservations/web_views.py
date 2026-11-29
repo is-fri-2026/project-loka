@@ -7,9 +7,12 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 
 
-from .models import Resource, User
-from .services import create_reservation
+from .models import Reservation, Resource, User
+from .services import create_reservation, cancel_reservation
 from .web_forms import ReservationForm
+
+from django.http import Http404
+from django.views.decorators.http import require_POST
 
 
 @login_required(login_url="resident-login")
@@ -45,3 +48,30 @@ def reserve_resource(request, resource_id):
         "reservations/reserve_resource.html",
         {"form": form, "resource": resource},
     )
+
+@login_required(login_url="resident-login")
+def my_reservations(request):
+    if request.user.role != User.Role.RESIDENT:
+        raise PermissionDenied
+
+    reservations = (
+        #strežnik vrne samo rezervacije prijavljenega stanovalca
+        Reservation.objects.filter(user=request.user)
+        .select_related("resource")
+        .order_by("-start")
+    )
+    return render(
+        request,
+        "reservations/my_reservations.html",
+        {"reservations": reservations},
+    )
+
+@login_required(login_url="resident-login")
+@require_POST
+def cancel_my_reservation(request, reservation_id):
+    try:
+        cancel_reservation(user=request.user, reservation_id=reservation_id)
+    except Reservation.DoesNotExist as error:
+        raise Http404 from error
+
+    return redirect("my-reservations")

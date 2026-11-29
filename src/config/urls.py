@@ -19,7 +19,7 @@ from django.urls import path
 
 from django.contrib.auth.views import LoginView
 
-from reservations.web_views import reserve_resource, resource_list
+from reservations.web_views import my_reservations, reserve_resource, resource_list, cancel_my_reservation
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -38,6 +38,14 @@ urlpatterns = [
         "resources/<int:resource_id>/reserve/",
         reserve_resource,
         name="reserve-resource",
+    ),
+
+    path("my-reservations/", my_reservations, name="my-reservations"),
+
+    path(
+        "my-reservations/<int:reservation_id>/cancel/",
+        cancel_my_reservation,
+        name="cancel-my-reservation",
     ),
 
 ]

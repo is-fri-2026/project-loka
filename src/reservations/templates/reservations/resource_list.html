@@ -6,6 +6,10 @@
 {% endfor %}
 
 <ul>
+  {% if request.user.role == "RESIDENT" %}
+    <a href="{% url 'my-reservations' %}">Moje rezervacije</a>
+  {% endif %}
+  
   {% for resource in resources %}
     <li>
       {{ resource.name }} · {{ resource.location }}
