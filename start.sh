@@ -7,6 +7,12 @@ set -e
 echo "Izvajanje migracij podatkovne baze ..."
 python src/manage.py migrate --noinput
 
+# Po potrebi inicializiramo demonstracijske podatke
+if [ "${SEED_DEMO:-False}" = "True" ]; then
+    echo "Inicializacija demonstracijskih podatkov ..."
+    python src/manage.py seed_demo
+fi
+
 # Zberemo statične datoteke
 echo "Zbiranje statičnih datotek ..."
 python src/manage.py collectstatic --noinput
