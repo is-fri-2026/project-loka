@@ -8,17 +8,17 @@
 | Name | GitHub | Main responsibilities |
 |------|--------|-----------------------|
 | Domen Rakovec | @domenrakovec3 |Django zaledje, podatkovni modeli, migracije, REST API, JWT, dovoljenja in testi API-ja |
-| Kristjan Lokar | @doctor-KL | Spletni tokovi v Django Templates, prikaz prostih terminov, Docker Compose, GitHub Actions in priprava demonstracije |
-
+| Kristjan Lokar | @doctor-KL | Spletni tokovi v Django Templates, prikaz prostih terminov, Docker Compose, GitHub Actions, namestitev v oblak (Render) in priprava demonstracije |
 <!-- Lab repository: one row. Project repository: both team members. -->
 
 ## Live system
 
 | Part | URL |
 |------|-----|
-| Web app | … |
-| API (+ docs) | … |
-| Health check | … |
+| Web app | https://dombook.onrender.com/login/ |
+| API | https://dombook.onrender.com/api/resources/ |
+| API documentation | [OpenAPI specifikacija](docs/api/openapi.yaml) |
+| Health check | https://dombook.onrender.com/health/ |
 | Mobile app | build instructions below / APK in Releases |
 
 ## Architecture
@@ -42,7 +42,8 @@ flowchart LR
 | Web front end | Django Templates, JavaScript za prikaz prostih terminov, Django Admin |
 | Database | PostgreSQL 17, Django ORM |
 | Mobile | … |
-| Cloud | … |
+| Cloud | Render Web Service (Docker), Render PostgreSQL, Gunicorn, WhiteNoise |
+| CI/CD | GitHub Actions, Render Deploy Hook |
 | LLM provider | … |
 
 Reasons: see [docs/decisions/](docs/decisions/).
@@ -92,7 +93,11 @@ Ko PostgreSQL teče, zaženi:
 docker compose run --rm --no-deps api sh -c "cd /app/src && python manage.py test"
 ```
 
-GitHub Actions ob pull requestih zažene Django teste in preveri specifikacijo OpenAPI.
+GitHub Actions ob pull requestih ter spremembah vej `main` in `final-dev` zažene Django teste in preveri specifikacijo OpenAPI.
+
+Ob uspešno opravljenih preverjanjih po spremembi veje `final-dev` se prek Render Deploy Hooka samodejno sproži namestitev nove različice aplikacije v oblak.
+
+Pred končno oddajo bo samodejna namestitev preusmerjena na vejo `main`.
 
 ### Mobile app
 How to build and run it, and how to point it to a local or production API.
@@ -108,3 +113,4 @@ How to build and run it, and how to point it to a local or production API.
 | [docs/agent.md](docs/agent.md) | Agent tools and guardrails |
 | [docs/decisions/](docs/decisions/) | Architecture decision records |
 | [docs/ai-usage-log.md](docs/ai-usage-log.md) | How we used AI tools |
+| [docs/deployment.md](docs/deployment.md) | Namestitev v oblak, produkcijska konfiguracija in CI/CD |
