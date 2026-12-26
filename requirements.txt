@@ -1,4 +1,7 @@
+#ime==različica
 Django==5.2.19
 djangorestframework==3.18.3
 psycopg[binary]==3.3.6
 djangorestframework-simplejwt
+gunicorn==27.0.1
+whitenoise==6.12.0
