@@ -1,0 +1,10 @@
+services:
+  api:
+    environment:
+      DJANGO_DEBUG: "False"
+      DJANGO_SECRET_KEY: "local-production-test-key-not-for-render"
+
+      RENDER_EXTERNAL_HOSTNAME: "localhost"
+
+    # Uporabimo produkcijsko zagonsko skripto
+    command: ["./start.sh"]

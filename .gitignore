@@ -24,3 +24,6 @@ __pycache__/
 
 # Environment variables
 .env
+
+# Samodejno zbrane statične datoteke
+staticfiles/

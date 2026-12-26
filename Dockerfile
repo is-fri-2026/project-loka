@@ -1,4 +1,3 @@
-
 # 1. stopnja: priprava Python odvisnosti
 FROM python:3.12.7-slim AS builder
 
@@ -23,11 +22,20 @@ COPY --from=builder /install /usr/local
 # Prenesemo izvorno kodo aplikacije
 COPY src/ ./src/
 
+# Prenesemo zagonsko skripto
+COPY start.sh .
+
 # Ustvarimo uporabnika brez administratorskih pravic
 RUN useradd --create-home --uid 10001 appuser
+
+# Pripravimo mapo za statične datoteke in nastavimo dovoljenja
+RUN mkdir -p /app/src/staticfiles && \
+    chown -R appuser:appuser /app/src/staticfiles && \
+    chmod +x /app/start.sh
 
 USER appuser
 
 EXPOSE 8080
 
-CMD ["python", "src/manage.py", "runserver", "0.0.0.0:8080"]
+# Zaženemo aplikacijo v produkcijskem okolju
+CMD ["./start.sh"]

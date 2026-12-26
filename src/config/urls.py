@@ -19,6 +19,8 @@ from django.urls import path, include
 from django.contrib.auth.views import LoginView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from .views import health_check
+
 from reservations.web_views import (
     resource_list,
     reserve_resource,
@@ -27,6 +29,9 @@ from reservations.web_views import (
 )
 
 urlpatterns = [
+    # Preverjanje delovanja sistema
+    path("health/", health_check, name="health-check"),
+
     path("admin/", admin.site.urls),
 
     # REST API
