@@ -6,3 +6,6 @@ venv
 .env
 .env.*
 !.env.example
+
+# Mobilni odjemalec ni potreben za delovanje zaledja
+mobile/
