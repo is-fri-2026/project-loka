@@ -1,6 +1,10 @@
-# Config for `npx @redocly/cli lint docs/api/openapi.yaml`
+# Konfiguracija preverjanja OpenAPI specifikacije
 extends:
   - recommended
+
 rules:
   info-license: off
-  no-server-example.com: off   # we list localhost as a server on purpose
+  no-server-example.com: off
+
+  # Django REST Framework uporablja končne poševnice
+  no-path-trailing-slash: off

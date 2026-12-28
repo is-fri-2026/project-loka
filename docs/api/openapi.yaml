@@ -1,142 +1,833 @@
+
 openapi: 3.1.0
+
 info:
-  title: Project API
+  title: DomBook API
   version: 1.0.0
   description: |
-    Contract of the project's REST API. Keep it in sync with the implementation.
+    REST API informacijskega sistema DomBook za rezervacijo
+    skupnih virov v študentskih domovih.
+
+    Sistem podpira dve uporabniški vlogi: stanovalca in upravitelja.
+    Avtentikacija temelji na JWT žetonih.
+
 servers:
   - url: http://localhost:8080
-    description: Local
-  - url: https://example.invalid
-    description: Production (replace)
+    description: Lokalno razvojno okolje
+  - url: https://dombook.onrender.com
+    description: Produkcijsko okolje na Renderju
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: System
+    description: Preverjanje delovanja sistema
+  - name: Authentication
+    description: Avtentikacija in upravljanje JWT žetonov
+  - name: Users
+    description: Podatki uporabnikov
+  - name: Resources
+    description: Upravljanje skupnih virov
+  - name: Reservations
+    description: Upravljanje rezervacij
 
 paths:
-  /health:
+
+  # Preverjanje delovanja sistema
+
+  /health/:
     get:
       operationId: getHealth
-      summary: Health check
+      tags: [System]
+      summary: Preverjanje delovanja sistema
+      description: Preveri delovanje aplikacije in povezavo s podatkovno bazo.
       security: []
       responses:
         "200":
-          description: Service is healthy
-
-  # Example resource — replace with your own.
-  /api/items:
-    get:
-      operationId: listItems
-      summary: List items
-      parameters:
-        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
-        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
-      responses:
-        "200":
-          description: A page of items
+          description: Sistem deluje pravilno.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/ItemPage" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "503":
+          description: Sistem trenutno ni na voljo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # Avtentikacija
+
+  /api/token/:
     post:
-      operationId: createItem
-      summary: Create an item
+      operationId: obtainToken
+      tags: [Authentication]
+      summary: Prijava uporabnika
+      description: |
+        Na podlagi uporabniškega imena in gesla vrne dostopni
+        in osvežitveni JWT žeton.
+        Dostopni žeton velja 30 minut, osvežitveni pa en dan.
+      security: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/ItemCreate" }
-      responses:
-        "201":
-          description: Created
-          headers:
-            Location: { schema: { type: string } }
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Item" }
-        "400": { $ref: "#/components/responses/ValidationError" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-
-  /api/items/{id}:
-    parameters:
-      - { name: id, in: path, required: true, schema: { type: integer } }
-    get:
-      operationId: getItem
-      summary: Get an item
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
       responses:
         "200":
-          description: The item
+          description: Uspešna prijava.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Item" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    delete:
-      operationId: deleteItem
-      summary: Delete an item
+              schema:
+                $ref: "#/components/schemas/TokenPair"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/token/refresh/:
+    post:
+      operationId: refreshToken
+      tags: [Authentication]
+      summary: Osvežitev dostopnega žetona
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenRefreshRequest"
       responses:
-        "204": { description: Deleted }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
+        "200":
+          description: Dostopni žeton je uspešno osvežen.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessToken"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  # Uporabniki
+
+  /api/me/:
+    get:
+      operationId: getCurrentUser
+      tags: [Users]
+      summary: Podatki prijavljenega uporabnika
+      description: Vrne identifikator, uporabniško ime in vlogo prijavljenega uporabnika.
+      responses:
+        "200":
+          description: Podatki prijavljenega uporabnika.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  # Viri
+
+  /api/resources/:
+    get:
+      operationId: listResources
+      tags: [Resources]
+      summary: Seznam virov
+      description: |
+        Vrne seznam vseh virov, vključno z neaktivnimi.
+        Dostop je dovoljen vsem prijavljenim uporabnikom.
+      responses:
+        "200":
+          description: Seznam virov.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Resource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+    post:
+      operationId: createResource
+      tags: [Resources]
+      summary: Ustvarjanje vira
+      description: Nov vir lahko ustvari samo upravitelj.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceWrite"
+      responses:
+        "201":
+          description: Vir je uspešno ustvarjen.
+          headers:
+            Location:
+              $ref: "#/components/headers/Location"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/resources/{id}/:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+
+    get:
+      operationId: getResource
+      tags: [Resources]
+      summary: Podrobnosti vira
+      responses:
+        "200":
+          description: Podatki izbranega vira.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    put:
+      operationId: replaceResource
+      tags: [Resources]
+      summary: Celovito urejanje vira
+      description: Vir lahko ureja samo upravitelj.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourceWrite"
+      responses:
+        "200":
+          description: Vir je uspešno posodobljen.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    patch:
+      operationId: updateResource
+      tags: [Resources]
+      summary: Delno urejanje vira
+      description: Upravitelj lahko spremeni posamezne atribute vira.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResourcePatch"
+      responses:
+        "200":
+          description: Vir je uspešno posodobljen.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Resource"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    delete:
+      operationId: deleteResource
+      tags: [Resources]
+      summary: Brisanje vira
+      description: |
+        Vir lahko izbriše samo upravitelj.
+        Zaradi kaskadnega brisanja se izbrišejo tudi povezane
+        rezervacije in obdobja vzdrževanja.
+      responses:
+        "204":
+          description: Vir je uspešno izbrisan.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/resources/{id}/availability/:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+
+    get:
+      operationId: getResourceAvailability
+      tags: [Resources]
+      summary: Razpoložljivost terminov vira
+      description: |
+        Vrne enourne termine izbranega vira za določen datum.
+
+        Termin ni razpoložljiv, če je v preteklosti, je vir
+        neaktiven, poteka vzdrževanje, je dosežena kapaciteta
+        ali ima prijavljeni uporabnik v tem terminu že rezervacijo.
+
+        Termini so prikazani v časovnem pasu Europe/Ljubljana.
+        Ob premiku ure lahko dan vsebuje 23 ali 25 terminov.
+        Vsak termin traja dejanskih 60 minut.
+      parameters:
+        - name: date
+          in: query
+          required: true
+          description: Izbrani datum v obliki YYYY-MM-DD.
+          schema:
+            type: string
+            format: date
+          example: "2027-01-15"
+      responses:
+        "200":
+          description: Seznam terminov za izbrani datum.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Availability"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # Rezervacije
+
+  /api/reservations/:
+    get:
+      operationId: listReservations
+      tags: [Reservations]
+      summary: Seznam rezervacij
+      description: |
+        Stanovalec vidi samo svoje rezervacije.
+        Upravitelj vidi rezervacije vseh uporabnikov.
+        Seznam vključuje aktivne in preklicane rezervacije.
+      responses:
+        "200":
+          description: Seznam rezervacij.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Reservation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+    post:
+      operationId: createReservation
+      tags: [Reservations]
+      summary: Ustvarjanje rezervacije
+      description: |
+        Rezervacijo lahko ustvari samo stanovalec.
+
+        Začetek rezervacije mora biti ob polni uri.
+        Rezervacija traja 60 minut in ne sme biti v preteklosti.
+
+        Vir mora biti aktiven, termin ne sme biti v obdobju
+        vzdrževanja, kapaciteta ne sme biti presežena,
+        stanovalec pa v istem terminu ne sme imeti druge
+        rezervacije za isti vir.
+
+        Uporabnika, konec in status rezervacije določi strežnik.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationWrite"
+      responses:
+        "201":
+          description: Rezervacija je uspešno ustvarjena.
+          headers:
+            Location:
+              $ref: "#/components/headers/Location"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/reservations/{id}/:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+
+    get:
+      operationId: getReservation
+      tags: [Reservations]
+      summary: Podrobnosti rezervacije
+      description: |
+        Stanovalec lahko dostopa samo do lastnih rezervacij.
+        Upravitelj lahko dostopa do vseh rezervacij.
+      responses:
+        "200":
+          description: Podatki izbrane rezervacije.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    put:
+      operationId: replaceReservation
+      tags: [Reservations]
+      summary: Celovito urejanje rezervacije
+      description: |
+        Stanovalec lahko ureja svoje rezervacije, upravitelj pa vse.
+
+        Urejati je mogoče samo aktivne rezervacije,
+        ki se še niso začele. Pri spremembi se ponovno
+        preverijo poslovna pravila rezervacije.
+
+        Podati je treba vir in začetek rezervacije.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationWrite"
+      responses:
+        "200":
+          description: Rezervacija je uspešno posodobljena.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    patch:
+      operationId: updateReservation
+      tags: [Reservations]
+      summary: Delno urejanje rezervacije
+      description: |
+        Omogoča spremembo vira, začetka termina ali obeh.
+        Veljajo enaka poslovna pravila kot pri celovitem urejanju.
+        Stanovalec lahko ureja svoje rezervacije, upravitelj pa vse.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationPatch"
+      responses:
+        "200":
+          description: Rezervacija je uspešno posodobljena.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/reservations/{id}/cancel/:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+
+    post:
+      operationId: cancelReservation
+      tags: [Reservations]
+      summary: Preklic rezervacije
+      description: |
+        Stanovalec lahko prekliče svojo rezervacijo,
+        upravitelj pa katerokoli rezervacijo.
+
+        Rezervacija se ne izbriše iz podatkovne baze,
+        temveč se njen status spremeni v CANCELLED.
+
+        Ponovni preklic že preklicane rezervacije
+        ne spremeni njenega stanja.
+      responses:
+        "200":
+          description: Rezervacija je preklicana.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
 components:
+
+  # Varnostna shema
+
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+      description: Dostopni JWT žeton prijavljenega uporabnika.
+
+  # Skupni parametri
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Identifikator izbranega objekta.
+      schema:
+        type: integer
+        minimum: 1
+
+  # Skupne HTTP glave
+
+  headers:
+    Location:
+      description: URL ustvarjenega objekta.
+      schema:
+        type: string
+        format: uri
+
+  # Podatkovne sheme
 
   schemas:
-    Item:
+
+    HealthStatus:
       type: object
-      required: [id, name]
+      required: [status]
       properties:
-        id: { type: integer }
-        name: { type: string }
-    ItemCreate:
+        status:
+          type: string
+          enum: [healthy, unhealthy]
+          description: Stanje delovanja sistema.
+      additionalProperties: false
+
+    LoginRequest:
       type: object
-      required: [name]
+      required: [username, password]
       properties:
-        name: { type: string, minLength: 1, maxLength: 100 }
-    ItemPage:
+        username:
+          type: string
+          description: Uporabniško ime.
+          example: stanovalec
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          description: Geslo uporabnika.
+
+    TokenPair:
       type: object
-      required: [items, total, page, pageSize]
+      required: [access, refresh]
       properties:
-        items: { type: array, items: { $ref: "#/components/schemas/Item" } }
-        total: { type: integer }
-        page: { type: integer }
-        pageSize: { type: integer }
-    ProblemDetails:
+        access:
+          type: string
+          description: Dostopni JWT žeton.
+        refresh:
+          type: string
+          description: Osvežitveni JWT žeton.
+
+    TokenRefreshRequest:
       type: object
-      description: RFC 9457 Problem Details
+      required: [refresh]
       properties:
-        type: { type: string }
-        title: { type: string }
-        status: { type: integer }
-        detail: { type: string }
-        errors:
-          type: object
+        refresh:
+          type: string
+          description: Veljaven osvežitveni JWT žeton.
+
+    AccessToken:
+      type: object
+      required: [access]
+      properties:
+        access:
+          type: string
+          description: Nov dostopni JWT žeton.
+
+    User:
+      type: object
+      required: [id, username, role]
+      properties:
+        id:
+          type: integer
+          readOnly: true
+          example: 1
+        username:
+          type: string
+          readOnly: true
+          example: stanovalec
+        role:
+          type: string
+          readOnly: true
+          enum: [RESIDENT, MANAGER]
+
+    ResourceType:
+      type: string
+      enum:
+        - WASHING_MACHINE
+        - DRYER
+        - GYM
+        - KITCHEN
+        - COMMON_ROOM
+        - OTHER
+
+    Resource:
+      type: object
+      required:
+        - id
+        - name
+        - resource_type
+        - location
+        - capacity
+        - is_active
+      properties:
+        id:
+          type: integer
+          readOnly: true
+          example: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Pralni stroj 1
+        resource_type:
+          $ref: "#/components/schemas/ResourceType"
+        location:
+          type: string
+          minLength: 1
+          maxLength: 150
+          example: Klet
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        is_active:
+          type: boolean
+          example: true
+
+    ResourcePatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Pralni stroj 1
+        resource_type:
+          $ref: "#/components/schemas/ResourceType"
+        location:
+          type: string
+          minLength: 1
+          maxLength: 150
+          example: Klet
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          description: Največje število sočasnih rezervacij.
+          example: 1
+        is_active:
+          type: boolean
+          description: Ali je vir aktiven.
+          example: true
+
+    ResourceWrite:
+      allOf:
+        - $ref: "#/components/schemas/ResourcePatch"
+        - type: object
+          required: [name, resource_type, location]
+      description: |
+        Podatki za ustvarjanje ali celovito urejanje vira.
+        Pri ustvarjanju je privzeta kapaciteta 1,
+        vir pa je privzeto aktiven.
+
+    Availability:
+      type: object
+      required: [resource, date, slots]
+      properties:
+        resource:
+          type: integer
+          description: Identifikator vira.
+          example: 1
+        date:
+          type: string
+          format: date
+          example: "2027-01-15"
+        slots:
+          type: array
+          minItems: 23
+          maxItems: 25
+          items:
+            $ref: "#/components/schemas/AvailabilitySlot"
+
+    AvailabilitySlot:
+      type: object
+      required: [start, end, available]
+      properties:
+        start:
+          type: string
+          format: date-time
+          example: "2027-01-15T10:00:00+01:00"
+        end:
+          type: string
+          format: date-time
+          example: "2027-01-15T11:00:00+01:00"
+        available:
+          type: boolean
+          description: Ali je termin razpoložljiv.
+          example: true
+
+    Reservation:
+      type: object
+      required:
+        - id
+        - user
+        - resource
+        - start
+        - end
+        - status
+      properties:
+        id:
+          type: integer
+          readOnly: true
+          example: 1
+        user:
+          type: integer
+          readOnly: true
+          description: Identifikator lastnika rezervacije.
+          example: 2
+        resource:
+          type: integer
+          description: Identifikator rezerviranega vira.
+          example: 1
+        start:
+          type: string
+          format: date-time
+          example: "2027-01-15T10:00:00+01:00"
+        end:
+          type: string
+          format: date-time
+          readOnly: true
+          example: "2027-01-15T11:00:00+01:00"
+        status:
+          type: string
+          readOnly: true
+          enum: [ACTIVE, CANCELLED]
+          example: ACTIVE
+
+    ReservationPatch:
+      type: object
+      properties:
+        resource:
+          type: integer
+          minimum: 1
+          description: Identifikator vira.
+          example: 1
+        start:
+          type: string
+          format: date-time
+          description: |
+            Začetek rezervacije ob polni uri.
+            Odjemalec naj posreduje tudi časovni zamik
+            ali uporabi zapis v UTC.
+          example: "2027-01-15T10:00:00+01:00"
+
+    ReservationWrite:
+      allOf:
+        - $ref: "#/components/schemas/ReservationPatch"
+        - type: object
+          required: [resource, start]
+
+    ErrorDetail:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
+          description: Opis napake.
+      additionalProperties: true
+
+    ValidationError:
+      description: |
+        Validacijska napaka Django REST Frameworka.
+        Lahko vsebuje napake posameznih atributov,
+        seznam napak ali splošni opis napake.
+      anyOf:
+        - $ref: "#/components/schemas/ErrorDetail"
+        - type: object
           additionalProperties:
             type: array
-            items: { type: string }
+            items:
+              type: string
+        - type: array
+          items:
+            type: string
+
+  # Skupni HTTP odgovori
 
   responses:
-    ValidationError:
-      description: Invalid input
-      content:
-        application/problem+json:
-          schema: { $ref: "#/components/schemas/ProblemDetails" }
-    Unauthorized:
-      description: Not authenticated
-      content:
-        application/problem+json:
-          schema: { $ref: "#/components/schemas/ProblemDetails" }
-    Forbidden:
-      description: Authenticated but not allowed
-      content:
-        application/problem+json:
-          schema: { $ref: "#/components/schemas/ProblemDetails" }
-    NotFound:
-      description: Resource not found
-      content:
-        application/problem+json:
-          schema: { $ref: "#/components/schemas/ProblemDetails" }
 
-security:
-  - bearerAuth: []
+    ValidationError:
+      description: Neveljavni vhodni podatki ali kršitev poslovnih pravil.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ValidationError"
+
+    Unauthorized:
+      description: Uporabnik ni avtenticiran ali žeton ni veljaven.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorDetail"
+
+    Forbidden:
+      description: Uporabnik nima dovoljenja za izvedbo operacije.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorDetail"
+
+    NotFound:
+      description: Objekt ne obstaja ali uporabniku ni dostopen.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorDetail"
