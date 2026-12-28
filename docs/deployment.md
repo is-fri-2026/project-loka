@@ -88,22 +88,39 @@ V produkcijskem okolju so uporabljeni naslednji varnostni ukrepi:
 - JWT avtentikacija za zaščitene operacije REST API-ja.
 - Izvajanje aplikacije pod neprivilegiranim uporabnikom v Docker kontejnerju.
 
+
 ## 7. Samodejna namestitev (CI/CD)
 
 Proces CI/CD je definiran v datoteki `.github/workflows/ci.yml`.
 
-Ob vsakem pull requestu se izvedejo Django testi in preverjanje specifikacije OpenAPI. Preverjanja se izvedejo tudi ob spremembah vej `main` in `final-dev`.
+Ob vsakem pull requestu ter spremembah vej `main` in `final-dev`
+se izvedejo tri neodvisna preverjanja:
 
-Po uspešnih preverjanjih ob spremembi veje `final-dev` GitHub Actions prek Render Deploy Hooka sproži namestitev nove različice aplikacije.
+| Job | Namen |
+|---|---|
+| `build-and-test` | Namestitev Python odvisnosti in izvedba Django testov s PostgreSQL 17 |
+| `openapi-lint` | Preverjanje specifikacije OpenAPI z Redocly CLI |
+| `mobile-check` | Namestitev mobilnih odvisnosti in statično preverjanje TypeScript kode |
 
-Naslov Deploy Hooka je shranjen kot GitHub Actions Secret z imenom `RENDER_DEPLOY_HOOK`.
+Mobilno preverjanje uporablja Node.js 24 LTS, ukaz `npm ci`
+za namestitev odvisnosti in ukaz `npx tsc --noEmit`
+za preverjanje TypeScript kode.
+
+Po uspešno opravljenih vseh treh preverjanjih ob spremembi
+veje `final-dev` GitHub Actions prek Render Deploy Hooka
+sproži namestitev nove različice aplikacije.
+
+Naslov Deploy Hooka je shranjen kot GitHub Actions Secret
+z imenom `RENDER_DEPLOY_HOOK`.
 
 ```mermaid
 flowchart TD
     A[Push v final-dev] --> B[Django testi]
     A --> C[Preverjanje OpenAPI]
-    B --> D{Obe preverjanji uspešni?}
+    A --> M[Preverjanje mobilnega odjemalca]
+    B --> D{Vsa tri preverjanja uspešna?}
     C --> D
+    M --> D
     D -->|Da| E[Render Deploy Hook]
     D -->|Ne| F[Namestitev se ne izvede]
     E --> G[Gradnja Docker slike]
@@ -111,7 +128,20 @@ flowchart TD
     H --> I[Zagon aplikacije]
 ```
 
-Veja `final-dev` se začasno uporablja za integracijo in testiranje novih funkcionalnosti. Pred končno oddajo bo samodejna namestitev preusmerjena na vejo `main`.
+Ob pull requestih se izvedejo preverjanja, vendar se
+samodejna namestitev v produkcijsko okolje ne sproži.
+
+Mobilni odjemalec ni del produkcijske Docker slike.
+Izdelava samostojne Android aplikacije poteka ločeno
+prek EAS Build.
+
+Podrobnosti mobilnega odjemalca so opisane v
+[mobile.md](mobile.md).
+
+Veja `final-dev` se začasno uporablja za integracijo in
+testiranje novih funkcionalnosti. Pred končno oddajo bo
+samodejna namestitev preusmerjena na vejo `main`.
+
 
 ## 8. Preverjanje delovanja in beleženje dogodkov
 
@@ -131,7 +161,7 @@ Produkcijski dnevniki so dostopni v razdelku Logs na nadzorni plošči Render. V
 Uspešno so bila izvedena naslednja preverjanja:
 
 - Lokalni zagon produkcijskega Docker kontejnerja.
-- Izvedba vseh 21 Django testov.
+- Uspešna izvedba 62 Django testov po nadgradnji REST API-ja.
 - Izvedba migracij podatkovne baze.
 - Odziv health check endpointa ob delujoči in nedostopni podatkovni bazi v lokalnem okolju.
 - Dostop do produkcijske aplikacije prek HTTPS.
