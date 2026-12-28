@@ -1,6 +1,7 @@
 from datetime import datetime, time
 
 from django import forms
+from django.forms.utils import from_current_timezone
 
 
 class ReservationForm(forms.Form):
@@ -26,9 +27,12 @@ class ReservationForm(forms.Form):
         hour = cleaned_data.get("hour")
 
         if date is not None and hour is not None:
-            cleaned_data["start"] = datetime.combine(
+            start = datetime.combine(
                 date,
                 time(hour=int(hour)),
             )
+
+            # Pretvorimo lokalni čas v čas z informacijo o časovnem pasu in preverimo veljavnost termina
+            cleaned_data["start"] = from_current_timezone(start)
 
         return cleaned_data

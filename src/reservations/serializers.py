@@ -1,9 +1,17 @@
 from rest_framework import serializers
 
-from .models import Resource, Reservation
+from .models import Resource, Reservation, User
 
 
 class ResourceSerializer(serializers.ModelSerializer):
+
+    # Kapaciteta vira mora biti najmanj 1
+    capacity = serializers.IntegerField(
+        min_value=1,
+        max_value=2147483647,
+        required=False,
+    )
+
     class Meta:
         model = Resource
         fields = [
@@ -32,3 +40,9 @@ class ReservationSerializer(serializers.ModelSerializer):
             "end",
             "status",
         ]
+
+class UserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["id", "username", "role"]
+        read_only_fields = fields
